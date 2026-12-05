@@ -818,7 +818,13 @@ Before tagging, in one commit on `main`:
    Once set, the same tests hold it to the operand rules (digest-pinned, listed
    in `relatedImages`).
 
-Then tag to trigger CI publishing:
+Commit it as `release: vX.Y.Z` and merge the PR. Merging tags it:
+[`.github/workflows/tag-release.yml`](.github/workflows/tag-release.yml) checks
+that `OperatorVersion` matches the commit and pushes `vX.Y.Z`, using the
+`RELEASE_TAG_TOKEN` secret (a fine-grained token with Contents read/write on
+this repository; a tag pushed with the default `GITHUB_TOKEN` would not start
+`release.yml`). If the secret is missing the job fails and says so; then tag by
+hand:
 
 ```bash
 VERSION=vX.Y.Z   # an approved, unused version; replace the placeholder first
