@@ -7,6 +7,7 @@ actually contains, taken from its commits.
 
 ## Unreleased
 
+- **Merging a release PR tags it.** `tag-release.yml` pushes `vX.Y.Z` when a `release: vX.Y.Z` commit lands on main and `OperatorVersion` in `internal/controller/compat.go` matches, using the `RELEASE_TAG_TOKEN` secret so the tag starts the release workflows as a hand-pushed tag does.
 ## v2.40.0 (2026-12-04)
 
 Pairs with pulse-agent and pulse-ui v2.40.0. Ships the agent grants held back from v2.39.0 (#135), so agent v2.40.0's `cloud_credentials` scanner and the Inbox's operator-approvals generator work on an operator install.
