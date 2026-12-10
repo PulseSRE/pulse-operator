@@ -57,6 +57,51 @@ type OpenShiftPulseSpec struct {
 	// +optional
 	// +kubebuilder:default={}
 	Render RenderConfig `json:"render,omitempty"`
+	// Slack lets people ask Pulse about the cluster from Slack, answered with
+	// their own OpenShift permissions after they sign in once from Slack, and
+	// sends the monitor's notifications to a Slack channel. See the agent's
+	// docs/SLACK.md. Off by default.
+	// +optional
+	// +kubebuilder:default={}
+	Slack SlackConfig `json:"slack,omitempty"`
+}
+
+type SlackConfig struct {
+	// Enabled turns on chat from Slack. Needs existingSecret with bot-token
+	// and app-token. Unset means off.
+	// +optional
+	Enabled *bool `json:"enabled,omitempty"`
+	// ExistingSecret names a Secret in this namespace that you create, with
+	// bot-token (xoxb-...) and app-token (xapp-..., for Socket Mode), and
+	// optionally webhook-url (an incoming webhook for monitor notifications,
+	// used even with chat off) and oidc-client-secret (authMode oidc).
+	// +optional
+	ExistingSecret string `json:"existingSecret,omitempty"`
+	// AllowedChannels lists the Slack channel IDs where Pulse answers when
+	// mentioned. Empty means direct messages only: an answer in a channel is
+	// visible to everyone there but uses the asker's permissions.
+	// +optional
+	AllowedChannels []string `json:"allowedChannels,omitempty"`
+	// AuthMode is how people sign in from Slack: oauth (the cluster's
+	// built-in OAuth server) or oidc (an external OIDC provider the cluster
+	// trusts directly). Empty means detect from the cluster's Authentication.
+	// +optional
+	AuthMode string `json:"authMode,omitempty"`
+	// OIDCIssuer is the external identity provider's issuer URL, for
+	// authMode oidc.
+	// +optional
+	OIDCIssuer string `json:"oidcIssuer,omitempty"`
+	// OIDCClientID is the identity provider client Pulse signs people in
+	// with, for authMode oidc. It must be an accepted audience on the
+	// cluster's Authentication resource.
+	// +optional
+	OIDCClientID string `json:"oidcClientID,omitempty"`
+	// TokenLifetimeSeconds sets accessTokenMaxAgeSeconds on the Slack
+	// OAuthClient (authMode oauth). Zero keeps the cluster default (24h),
+	// after which people sign in again.
+	// +kubebuilder:validation:Minimum=0
+	// +optional
+	TokenLifetimeSeconds int32 `json:"tokenLifetimeSeconds,omitempty"`
 }
 
 type RenderConfig struct {

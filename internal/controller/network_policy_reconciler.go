@@ -225,6 +225,25 @@ func (r *OpenShiftPulseReconciler) reconcileAgentNetworkPolicy(ctx context.Conte
 		},
 	}
 
+	// Slack sign-in pages (slack_reconciler.go): the router may reach the
+	// agent's sign-in port, never its API port, and only while Slack is on.
+	// Same two router peers as the UI policy above (pod network and host
+	// network).
+	if slackEnabled(pulse) {
+		slackPort := intstr.FromInt32(slackAuthPort)
+		ingress = append(ingress, networkingv1.NetworkPolicyIngressRule{
+			From: []networkingv1.NetworkPolicyPeer{
+				{NamespaceSelector: &metav1.LabelSelector{
+					MatchLabels: map[string]string{"network.openshift.io/policy-group": "ingress"},
+				}},
+				{NamespaceSelector: &metav1.LabelSelector{
+					MatchLabels: map[string]string{"policy-group.network.openshift.io/host-network": ""},
+				}},
+			},
+			Ports: []networkingv1.NetworkPolicyPort{{Protocol: &tcpProto, Port: &slackPort}},
+		})
+	}
+
 	np := &networkingv1.NetworkPolicy{
 		ObjectMeta: metav1.ObjectMeta{
 			Name:      name,
