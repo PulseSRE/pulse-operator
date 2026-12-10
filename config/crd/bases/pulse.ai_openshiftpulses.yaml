@@ -320,6 +320,60 @@ spec:
                         type: object
                     type: object
                 type: object
+              slack:
+                default: {}
+                description: |-
+                  Slack lets people ask Pulse about the cluster from Slack, answered with
+                  their own OpenShift permissions after they sign in once from Slack, and
+                  sends the monitor's notifications to a Slack channel. See the agent's
+                  docs/SLACK.md. Off by default.
+                properties:
+                  allowedChannels:
+                    description: |-
+                      AllowedChannels lists the Slack channel IDs where Pulse answers when
+                      mentioned. Empty means direct messages only: an answer in a channel is
+                      visible to everyone there but uses the asker's permissions.
+                    items:
+                      type: string
+                    type: array
+                  authMode:
+                    description: |-
+                      AuthMode is how people sign in from Slack: oauth (the cluster's
+                      built-in OAuth server) or oidc (an external OIDC provider the cluster
+                      trusts directly). Empty means detect from the cluster's Authentication.
+                    type: string
+                  enabled:
+                    description: |-
+                      Enabled turns on chat from Slack. Needs existingSecret with bot-token
+                      and app-token. Unset means off.
+                    type: boolean
+                  existingSecret:
+                    description: |-
+                      ExistingSecret names a Secret in this namespace that you create, with
+                      bot-token (xoxb-...) and app-token (xapp-..., for Socket Mode), and
+                      optionally webhook-url (an incoming webhook for monitor notifications,
+                      used even with chat off) and oidc-client-secret (authMode oidc).
+                    type: string
+                  oidcClientID:
+                    description: |-
+                      OIDCClientID is the identity provider client Pulse signs people in
+                      with, for authMode oidc. It must be an accepted audience on the
+                      cluster's Authentication resource.
+                    type: string
+                  oidcIssuer:
+                    description: |-
+                      OIDCIssuer is the external identity provider's issuer URL, for
+                      authMode oidc.
+                    type: string
+                  tokenLifetimeSeconds:
+                    description: |-
+                      TokenLifetimeSeconds sets accessTokenMaxAgeSeconds on the Slack
+                      OAuthClient (authMode oauth). Zero keeps the cluster default (24h),
+                      after which people sign in again.
+                    format: int32
+                    minimum: 0
+                    type: integer
+                type: object
               temporal:
                 default: {}
                 description: |-
