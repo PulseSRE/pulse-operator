@@ -33,7 +33,7 @@ RUN CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -a -o manager cmd/main.go
 # microdnf's own stack), and their CVEs failed container-scan with no fix
 # available in the UBI repos (krb5-libs, 14 HIGH, 2026-11). ubi-micro has no
 # package manager, so fixes arrive when Dependabot moves this digest.
-FROM registry.access.redhat.com/ubi9/ubi-micro:latest@sha256:dbd325b96bcd432dd42816d31412bdf1dc0fb973b79ed310344bc23c76c068db
+FROM registry.access.redhat.com/ubi9/ubi-micro:latest@sha256:9a20f9b755ac6d976f5259bc482b244d61afc340fd3b435f4465d5b4c7ba6d50
 WORKDIR /
 COPY --from=builder /opt/app-root/src/manager .
 USER 65532:65532
