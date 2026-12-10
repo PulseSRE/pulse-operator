@@ -31,6 +31,11 @@ type ClusterInfo struct {
 	// ACMThanosURL is the in-cluster URL of the ACM Thanos querier service.
 	// Empty when ACM is not available or the service was not found.
 	ACMThanosURL string
+	// AuthenticationType is config.openshift.io Authentication "cluster"
+	// spec.type: "OIDC" when the cluster trusts an external identity provider
+	// directly (no built-in OAuth server), else "IntegratedOAuth" or empty.
+	// Slack sign-in picks its back end from it.
+	AuthenticationType string
 }
 
 var (
@@ -90,6 +95,13 @@ func DetectClusterInfo(ctx context.Context, c client.Client) *ClusterInfo {
 	}
 	// OAuthProxyImage has a hard default so a miss is non-fatal.
 
+	// 2b. Authentication type. A failed read is not fatal: Slack sign-in then
+	// assumes the built-in OAuth server unless spec.slack.authMode says otherwise.
+	var authConfig configv1.Authentication
+	if err := c.Get(ctx, types.NamespacedName{Name: "cluster"}, &authConfig); err == nil {
+		info.AuthenticationType = string(authConfig.Spec.Type)
+	}
+
 	// 3. ACM availability — namespace existence check
 	var ns corev1.Namespace
 	if err := c.Get(ctx, types.NamespacedName{Name: ACMObservabilityNS}, &ns); err == nil {
@@ -108,6 +120,7 @@ func DetectClusterInfo(ctx context.Context, c client.Client) *ClusterInfo {
 		"ingressDomain", info.IngressDomain,
 		"oauthProxyImage", info.OAuthProxyImage,
 		"acmAvailable", info.ACMAvailable,
+		"authenticationType", info.AuthenticationType,
 		"fullyDetected", fullyDetected,
 	)
 

@@ -8,6 +8,12 @@ actually contains, taken from its commits.
 ## Unreleased
 
 - **Go 1.26.12 and `golang.org/x/net` v0.64.0.** `govulncheck` reported GO-2026-7037, -7039, -7049, -7051 and -7052 in Go 1.26.11's `net/http` and `mime/multipart` and in `x/net` v0.62.0, on code paths the operator reaches. The `x/net` upgrade raises `x/sys`, `x/term`, `x/text`, `x/tools`, `x/mod` and `x/sync` to the versions it and `x/text` require.
+- **Pulse in Slack (`spec.slack`).** People can ask Pulse from Slack and get answers with their own OpenShift permissions. Pulse can also post notifications to a channel. With `enabled`, the operator creates:
+  - an edge Route and Service to the agent's sign-in port only (8081), with the agent NetworkPolicy admitting the router to that port alone;
+  - a generated Secret, kept across reconciles, holding the token-encryption key and the OAuthClient secret;
+  - in `oauth` mode, a second OAuthClient that redirects only to the sign-in callback and prompts for consent, with an optional `tokenLifetimeSeconds`.
+
+  The auth mode comes from the cluster's `Authentication` (`OIDC` means external OIDC) unless `spec.slack.authMode` sets it. Slack's own tokens come from a Secret you create (`existingSecret`). A `webhook-url` key there turns on notifications without chat. Installs that don't use Slack keep exactly the agent Deployment they had. Turning Slack off removes everything it created. The CR finalizer deletes the Slack OAuthClient. Needs pulse-agent with `sre_agent/slack` (pulse-agent#295).
 - **Merging a release PR tags it.** `tag-release.yml` pushes `vX.Y.Z` when a `release: vX.Y.Z` commit lands on main and `OperatorVersion` in `internal/controller/compat.go` matches, using the `RELEASE_TAG_TOKEN` secret so the tag starts the release workflows as a hand-pushed tag does.
 ## v2.40.0 (2026-12-04)
 

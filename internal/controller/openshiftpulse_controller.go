@@ -135,6 +135,18 @@ func (r *OpenShiftPulseReconciler) Reconcile(ctx context.Context, req ctrl.Reque
 		return ctrl.Result{}, fmt.Errorf("reconcileRender: %w", err)
 	}
 
+	// 1c. Slack, before the agent for the same reason: the agent's env reads
+	// the Slack token-key Secret. Also removes the Slack resources when
+	// spec.slack.enabled is off.
+	// Its only requeue (waiting for the ingress domain) is covered by the
+	// 30s requeue this reconcile ends with.
+	sr := &SlackReconciler{Client: r.Client, Scheme: r.Scheme, Recorder: r.Recorder}
+	if _, err := sr.reconcileSlack(ctx, pulse, DetectClusterInfo(ctx, r.Client)); err != nil {
+		logger.Error(err, "slack reconcile failed")
+		reconcileErrorsTotal.WithLabelValues("slack").Inc()
+		return ctrl.Result{}, fmt.Errorf("reconcileSlack: %w", err)
+	}
+
 	// 2. Reconcile Agent sub-resources, providing the database URL.
 	if agentResult, err := r.reconcileAgent(ctx, pulse, dbURL); err != nil {
 		logger.Error(err, "agent reconcile failed")
@@ -387,6 +399,12 @@ func (r *OpenShiftPulseReconciler) deleteClusterScopedResources(ctx context.Cont
 	})
 	oac.SetName(oauthClientName(pulse.Name, pulse.Namespace))
 	del(oac, "OAuthClient")
+
+	// The Slack sign-in OAuthClient (slack_reconciler.go), if Slack was on.
+	slackOAC := &unstructured.Unstructured{}
+	slackOAC.SetGroupVersionKind(oauthClientGVK)
+	slackOAC.SetName(slackOAuthClientName(pulse.Name, pulse.Namespace))
+	del(slackOAC, "Slack OAuthClient")
 
 	return errors.Join(errs...)
 }
