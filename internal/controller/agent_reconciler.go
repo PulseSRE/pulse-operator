@@ -667,6 +667,15 @@ func (r *AgentReconciler) reconcileMemoryPVC(ctx context.Context, cr *pulsev1alp
 	return r.Create(ctx, desired)
 }
 
+// agentContainerPorts adds the Slack sign-in port while Slack is enabled.
+func agentContainerPorts(cr *pulsev1alpha1.OpenShiftPulse) []corev1.ContainerPort {
+	ports := []corev1.ContainerPort{{Name: "http", ContainerPort: agentPort, Protocol: corev1.ProtocolTCP}}
+	if slackEnabled(cr) {
+		ports = append(ports, corev1.ContainerPort{Name: "slack-auth", ContainerPort: slackAuthPort, Protocol: corev1.ProtocolTCP})
+	}
+	return ports
+}
+
 func (r *AgentReconciler) buildDeploymentSpec(cr *pulsev1alpha1.OpenShiftPulse, info *ClusterInfo) appsv1.DeploymentSpec {
 	name := agentResourceName(cr.Name)
 
@@ -780,6 +789,10 @@ func (r *AgentReconciler) buildDeploymentSpec(cr *pulsev1alpha1.OpenShiftPulse, 
 		)
 	}
 
+	// Pulse in Slack (slack_reconciler.go): the notification webhook whenever
+	// spec.slack.existingSecret is set, the rest only while slack is enabled.
+	envVars = append(envVars, slackEnv(cr, info)...)
+
 	if cr.Spec.Agent.DurableAutoFix != nil && *cr.Spec.Agent.DurableAutoFix {
 		envVars = append(envVars, corev1.EnvVar{
 			Name:  "PULSE_AGENT_DURABLE_AUTOFIX",
@@ -855,14 +868,8 @@ func (r *AgentReconciler) buildDeploymentSpec(cr *pulsev1alpha1.OpenShiftPulse, 
 						Image:           resolvedImage(cr),
 						Resources:       agentResources(cr),
 						SecurityContext: defaultContainerSecCtx(),
-						Ports: []corev1.ContainerPort{
-							{
-								Name:          "http",
-								ContainerPort: agentPort,
-								Protocol:      corev1.ProtocolTCP,
-							},
-						},
-						Env: envVars,
+						Ports:           agentContainerPorts(cr),
+						Env:             envVars,
 						VolumeMounts: func() []corev1.VolumeMount {
 							mounts := []corev1.VolumeMount{{Name: "memory", MountPath: "/memory"}}
 							if cr.Spec.VertexAI != nil && cr.Spec.VertexAI.CredentialSecret != "" {

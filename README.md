@@ -469,6 +469,42 @@ more than they can already see. The operator enforces that with these pieces:
 Turning it off removes the render Deployment, Service, NetworkPolicy and
 token Secret, the agent env vars, and the UI listener.
 
+### Pulse in Slack (spec.slack)
+
+People can ask Pulse about the cluster from Slack, and it answers with **their own** OpenShift permissions. Each person signs in once from a private link Pulse sends them. The monitor can also post what needs attention to a channel. How it works is in pulse-agent's [docs/SLACK.md](https://github.com/PulseSRE/pulse-agent/blob/main/docs/SLACK.md).
+
+1. Create a Slack app with Socket Mode turned on and these bot scopes: `chat:write`, `im:history`, `app_mentions:read`, `im:write`. Subscribe it to the `message.im` and `app_mention` events, turn on the App Home "Messages" tab so people can DM it, and install it.
+2. Create the Secret yourself. The operator only references it:
+
+   ```bash
+   oc create secret generic slack-creds -n openshiftpulse \
+     --from-literal=bot-token=xoxb-... --from-literal=app-token=xapp-... \
+     --from-literal=webhook-url=https://hooks.slack.com/services/...   # optional: notifications
+   ```
+
+3. Turn it on:
+
+   ```yaml
+   spec:
+     slack:
+       enabled: true
+       existingSecret: slack-creds
+       allowedChannels: ["C0123ABCD"]   # optional; empty = direct messages only
+   ```
+
+With only `existingSecret` and a `webhook-url` key, and `enabled` unset, Pulse posts notifications without chat.
+
+What the operator does while `enabled` is true:
+
+- **The sign-in Route and Service.** `{name}-slack-auth` is an edge-TLS Route to a Service for the agent's sign-in port (8081) only, never the API port. Its host is `{name}-slack-auth-{namespace}.<apps domain>`. The agent NetworkPolicy admits the router to 8081 only.
+- **A generated Secret.** `{name}-slack-internal` holds the key the agent encrypts stored tokens with and the OAuthClient secret. It is generated once and kept. Turning Slack off deletes it, and people then sign in again.
+- **How people sign in.** The operator reads it from the cluster's `Authentication` `spec.type`, or you set `spec.slack.authMode`:
+  - `oauth` (the built-in OAuth server): a second OAuthClient, `{namespace}-{name}-…-slack`, that redirects only to the sign-in Route's callback and prompts for consent once. Tokens live as long as the cluster default (24h), or `spec.slack.tokenLifetimeSeconds`. After that, people sign in again.
+  - `oidc` (external OIDC, OpenShift 4.20+): set `oidcIssuer` and `oidcClientID`, and put the client secret in the Secret as `oidc-client-secret`. A cluster admin must add that client ID to the audiences on the cluster's `Authentication`. Pulse refreshes these tokens itself.
+- **Agent settings.** The `PULSE_AGENT_SLACK_*` variables. An install that doesn't use Slack gets none of them.
+
+Answers in an allowed channel are visible to everyone in it but use the asker's permissions. List a channel only if that's acceptable for the people in it.
+
 ### Helm actions in the UI (spec.ui.helmRunnerImage)
 
 The UI's Helm install, upgrade, rollback and uninstall actions run as Jobs
