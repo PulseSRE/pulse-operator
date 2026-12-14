@@ -7,6 +7,7 @@ actually contains, taken from its commits.
 
 ## Unreleased
 
+- **Go 1.26.12 and `golang.org/x/net` v0.64.0.** `govulncheck` reported GO-2026-7037, -7039, -7049, -7051 and -7052 in Go 1.26.11's `net/http` and `mime/multipart` and in `x/net` v0.62.0, on code paths the operator reaches. The `x/net` upgrade raises `x/sys`, `x/term`, `x/text`, `x/tools`, `x/mod` and `x/sync` to the versions it and `x/text` require.
 - **Merging a release PR tags it.** `tag-release.yml` pushes `vX.Y.Z` when a `release: vX.Y.Z` commit lands on main and `OperatorVersion` in `internal/controller/compat.go` matches, using the `RELEASE_TAG_TOKEN` secret so the tag starts the release workflows as a hand-pushed tag does.
 ## v2.40.0 (2026-12-04)
 
