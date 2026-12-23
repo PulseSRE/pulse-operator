@@ -50,11 +50,16 @@ metadata:
           }
         }
       ]
+    categories: AI/Machine Learning, Monitoring
+    description: AI agents that investigate OpenShift incidents, show the evidence, and change nothing without approval.
     capabilities: Seamless Upgrades
     containerImage: quay.io/amobrem/pulse-operator:v0.1.0
     repository: https://github.com/PulseSRE/pulse-operator
     support: Red Hat CoE
   name: pulse-operator.v0.1.0
+  labels:
+    operatorframework.io/arch.amd64: supported
+    operatorframework.io/os.linux: supported
   namespace: openshiftpulse
 spec:
   apiservicedefinitions: {}
@@ -129,21 +134,35 @@ spec:
               - urn:alm:descriptor:text
         version: v1alpha1
   description: |
-    ## OpenShift Pulse Operator
+    ## OpenShift Pulse
 
-    Deploys and manages the **Pulse AI SRE Agent** — an AI-powered Kubernetes/OpenShift
-    SRE assistant built on Claude. Pulse connects to your cluster via the Kubernetes API
-    and uses Claude for diagnostics, incident triage, security audits, and automated
-    remediation through natural language.
+    Pulse watches an OpenShift cluster, ties incidents to what changed, and shows the
+    evidence behind each diagnosis. It asks before every change by default, then checks
+    that the fix held. This operator installs the agent, the web UI and PostgreSQL from
+    one `OpenShiftPulse` resource.
 
-    ### Features
-    - Full-stack deployment (AI agent + UI + PostgreSQL) from a single CR
-    - OAuthClient redirect URI auto-configured after Route is ready
-    - oauth-proxy image auto-detected from cluster ImageStream
-    - Ingress domain auto-detected from cluster config
-    - ACM multicluster support auto-detected
+    ### Before you install
+    - **A Claude backend is required:** an Anthropic API key, or Claude on Google Vertex AI.
+      There is no local-model option.
+    - **Cluster data leaves the cluster.** To answer a question or investigate, Pulse sends
+      relevant resource details, events, log lines and metrics to the Claude backend you
+      configure. Credential values are masked first, on a best-effort basis.
+    - **OpenShift 4.12 or later, amd64.** Pulse uses Routes and OpenShift OAuth, so it does
+      not run on other Kubernetes distributions.
 
-    ### Quick Start
+    ### Safety defaults
+    - Read-only until you set `spec.agent.allowWriteOperations: true`.
+    - At the default trust level (2), every change waits for a person's approval.
+    - Chat runs with the signed-in user's own OpenShift token. Background scans use the
+      agent's service account.
+    - The agent's service account can read Secrets across the cluster by default, to find
+      expiring certificates and exposed credentials. It never returns Secret values. Set
+      `spec.agent.allowSecretAccess: false` to remove that access.
+
+    ### Quick start
+    Create the `openshiftpulse` namespace and a Secret holding your Claude credentials,
+    then create the resource:
+
     ```yaml
     apiVersion: pulse.ai/v1alpha1
     kind: OpenShiftPulse
@@ -158,6 +177,9 @@ spec:
       agent:
         trustLevel: 2
     ```
+
+    Full steps, including the Anthropic API key option, are in the
+    [install guide](https://github.com/PulseSRE/pulse-operator#readme).
   displayName: OpenShift Pulse
   install:
     spec:
