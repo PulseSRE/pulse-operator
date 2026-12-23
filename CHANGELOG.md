@@ -7,6 +7,7 @@ actually contains, taken from its commits.
 
 ## Unreleased
 
+- **The bundle is ready for OpenShift's community catalog.** The CSV gains categories, a short description, architecture labels and an OpenShift version range (4.12 to 4.22), and its description now states the requirements up front: a Claude backend, cluster data sent to it, and default Secret read access. `scripts/community-bundle.py` builds the submission folder; it submits nothing.
 - **Go 1.26.12 and `golang.org/x/net` v0.64.0.** `govulncheck` reported GO-2026-7037, -7039, -7049, -7051 and -7052 in Go 1.26.11's `net/http` and `mime/multipart` and in `x/net` v0.62.0, on code paths the operator reaches. The `x/net` upgrade raises `x/sys`, `x/term`, `x/text`, `x/tools`, `x/mod` and `x/sync` to the versions it and `x/text` require.
 - **Pulse in Slack (`spec.slack`).** People can ask Pulse from Slack and get answers with their own OpenShift permissions. Pulse can also post notifications to a channel. With `enabled`, the operator creates:
   - an edge Route and Service to the agent's sign-in port only (8081), with the agent NetworkPolicy admitting the router to that port alone;
