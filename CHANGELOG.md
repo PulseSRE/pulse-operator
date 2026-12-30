@@ -7,6 +7,7 @@ actually contains, taken from its commits.
 
 ## Unreleased
 
+- **ubi-micro base image updated for glibc CVE-2026-146838.** The pinned base carried a HIGH buffer overflow in glibc's character conversion, which failed `container-scan` on every PR. The new digest has the fixed glibc (2.34-290.el9_9.3). The manager is a static binary that doesn't load glibc.
 - **Go 1.26.12 and `golang.org/x/net` v0.64.0.** `govulncheck` reported GO-2026-7037, -7039, -7049, -7051 and -7052 in Go 1.26.11's `net/http` and `mime/multipart` and in `x/net` v0.62.0, on code paths the operator reaches. The `x/net` upgrade raises `x/sys`, `x/term`, `x/text`, `x/tools`, `x/mod` and `x/sync` to the versions it and `x/text` require.
 - **Pulse in Slack (`spec.slack`).** People can ask Pulse from Slack and get answers with their own OpenShift permissions. Pulse can also post notifications to a channel. With `enabled`, the operator creates:
   - an edge Route and Service to the agent's sign-in port only (8081), with the agent NetworkPolicy admitting the router to that port alone;
